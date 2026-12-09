@@ -5,7 +5,42 @@
   "use strict";
 
   const STORAGE_KEY = "campusbite_state_v1";
+  const USERS_KEY = "campusbite_users_v1";
+  const SESSION_KEY = "campusbite_session_v1";
   const CHANNEL_NAME = "campusbite_sync_v1";
+
+  const DEFAULT_USERS = [
+    {
+      id: "u-stu-1",
+      role: "student",
+      username: "21CS045",
+      email: "aarav@campus.edu",
+      password: "student123",
+      name: "Aarav Sharma",
+      rollNo: "21CS045",
+      dept: "CSE 3rd Yr",
+    },
+    {
+      id: "u-stu-2",
+      role: "student",
+      username: "22EC019",
+      email: "diya@campus.edu",
+      password: "diya123",
+      name: "Diya Kapoor",
+      rollNo: "22EC019",
+      dept: "ECE 2nd Yr",
+    },
+    {
+      id: "u-staff-1",
+      role: "kitchen",
+      username: "staff01",
+      email: "kitchen@campus.edu",
+      password: "kitchen123",
+      name: "Chef Raj",
+      rollNo: "STAFF-01",
+      dept: "Central Canteen",
+    },
+  ];
 
   const INITIAL_MENU = [
     {
@@ -310,10 +345,111 @@
     }
   }
 
+  function loadUsers() {
+    try {
+      const raw = localStorage.getItem(USERS_KEY);
+      if (!raw) {
+        localStorage.setItem(USERS_KEY, JSON.stringify(DEFAULT_USERS));
+        return DEFAULT_USERS.map((u) => ({ ...u }));
+      }
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_USERS.map((u) => ({ ...u }));
+    } catch (_) {
+      return DEFAULT_USERS.map((u) => ({ ...u }));
+    }
+  }
+
+  function authenticate(identifier, password, role) {
+    const cleanId = String(identifier || "").trim().toLowerCase();
+    const pass = String(password || "");
+    if (!cleanId || !pass) {
+      return { ok: false, error: "Please enter both your ID/email and password." };
+    }
+    const users = loadUsers();
+    const match = users.find(
+      (u) =>
+        u.role === role &&
+        (u.username.toLowerCase() === cleanId || u.email.toLowerCase() === cleanId)
+    );
+    if (!match || match.password !== pass) {
+      return {
+        ok: false,
+        error: `Invalid ${role === "kitchen" ? "staff" : "student"} credentials. Please check and try again.`,
+      };
+    }
+    const { password: _, ...safeUser } = match;
+    setSession(safeUser);
+    return { ok: true, user: safeUser };
+  }
+
+  function registerStudent({ name, rollNo, email, dept, password }) {
+    const cleanName = String(name || "").trim();
+    const cleanRoll = String(rollNo || "").trim().toUpperCase();
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const cleanDept = String(dept || "").trim() || "Student";
+    const pass = String(password || "");
+
+    if (!cleanName || !cleanRoll || !cleanEmail || pass.length < 4) {
+      return {
+        ok: false,
+        error: "Fill all fields and use a password of at least 4 characters.",
+      };
+    }
+
+    const users = loadUsers();
+    const exists = users.some(
+      (u) => u.username.toLowerCase() === cleanRoll.toLowerCase() || u.email.toLowerCase() === cleanEmail
+    );
+    if (exists) {
+      return { ok: false, error: "An account with this Roll No or Email already exists." };
+    }
+
+    const newUser = {
+      id: "u-" + Date.now(),
+      role: "student",
+      username: cleanRoll,
+      email: cleanEmail,
+      password: pass,
+      name: cleanName,
+      rollNo: cleanRoll,
+      dept: cleanDept,
+    };
+    users.push(newUser);
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    const { password: _, ...safeUser } = newUser;
+    setSession(safeUser);
+    return { ok: true, user: safeUser };
+  }
+
+  function getSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function setSession(user) {
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    } catch (_) {}
+  }
+
+  function clearSession() {
+    try {
+      localStorage.removeItem(SESSION_KEY);
+    } catch (_) {}
+  }
+
   global.CampusData = {
     loadState,
     saveState,
     resetState,
     subscribeSync,
+    authenticate,
+    registerStudent,
+    getSession,
+    clearSession,
   };
 })(window);

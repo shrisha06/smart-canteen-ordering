@@ -4,12 +4,8 @@
 (function () {
   "use strict";
 
-  const CURRENT_STUDENT = {
-    name: "Aarav Sharma",
-    rollNo: "21CS045",
-    dept: "CSE 3rd Yr",
-  };
-
+  let currentUser = CampusData.getSession();
+  let loginRole = "student";
   let state = CampusData.loadState();
   let cart = {}; // { menuId: qty }
   let activeCategory = "All";
@@ -66,6 +62,69 @@
   }
 
   // =========================================================
+  // AUTHENTICATION & ROLE-BASED ACCESS
+  // =========================================================
+  function getMyOrders() {
+    if (!currentUser) return [];
+    return state.orders.filter(
+      (o) => o.rollNo && o.rollNo.toUpperCase() === currentUser.rollNo.toUpperCase()
+    );
+  }
+
+  function applyAuthUI() {
+    const authScreen = $("auth-screen");
+    const appShell = $("app-shell");
+
+    if (!currentUser) {
+      authScreen.classList.remove("hidden");
+      appShell.classList.add("hidden");
+      return;
+    }
+
+    authScreen.classList.add("hidden");
+    appShell.classList.remove("hidden");
+
+    const isStaff = currentUser.role === "kitchen";
+    $("header-user-name").textContent = isStaff
+      ? `${currentUser.name} (Staff)`
+      : `${currentUser.name} (${currentUser.rollNo})`;
+    $("student-profile-label").textContent = `${currentUser.name} • ${currentUser.dept} (${currentUser.rollNo})`;
+
+    $("nav-student").classList.toggle("hidden", isStaff);
+    $("header-wallet-pill").classList.toggle("hidden", isStaff);
+    $("nav-kitchen").classList.toggle("hidden", !isStaff);
+
+    if (isStaff && activeView === "student") {
+      switchView("kitchen");
+    } else if (!isStaff && activeView === "kitchen") {
+      switchView("student");
+    } else {
+      renderAll();
+    }
+  }
+
+  function switchAuthTab(tab) {
+    const isLogin = tab === "login";
+    $("tab-login").classList.toggle("active", isLogin);
+    $("tab-register").classList.toggle("active", !isLogin);
+    $("login-form").classList.toggle("hidden", !isLogin);
+    $("register-form").classList.toggle("hidden", isLogin);
+    $("login-error").classList.add("hidden");
+    $("register-error").classList.add("hidden");
+  }
+
+  function setLoginRole(role) {
+    loginRole = role;
+    $("login-role-student").classList.toggle("active", role === "student");
+    $("login-role-kitchen").classList.toggle("active", role === "kitchen");
+    $("login-id-label").textContent =
+      role === "kitchen" ? "Staff ID or Email" : "Roll No or Campus Email";
+    $("login-id").placeholder =
+      role === "kitchen" ? "e.g. staff01 or kitchen@campus.edu" : "e.g. 21CS045 or aarav@campus.edu";
+    $("login-error").classList.add("hidden");
+  }
+
+  // =========================================================
   // VIEW & TAB SWITCHING
   // =========================================================
   function switchView(view) {
@@ -112,7 +171,7 @@
     $("hero-est-wait").textContent = `~${estWait} mins`;
     $("hero-queue-count").textContent = `${activeKitchen.length} order${activeKitchen.length === 1 ? "" : "s"}`;
 
-    const myOrders = state.orders.filter((o) => o.isCurrentStudent);
+    const myOrders = getMyOrders();
     $("my-orders-count").textContent = myOrders.length;
 
     const latestActive = myOrders.find((o) => o.status !== "COMPLETED");
@@ -319,8 +378,8 @@
       const newOrder = {
         id: `ORD-${tokenNum}`,
         token,
-        studentName: CURRENT_STUDENT.name,
-        rollNo: CURRENT_STUDENT.rollNo,
+        studentName: currentUser ? currentUser.name : "Student",
+        rollNo: currentUser ? currentUser.rollNo : "GUEST",
         items: entries.map((e) => ({ id: e.id, name: e.name, price: e.price, qty: e.qty })),
         total,
         note: $("order-note").value.trim(),
@@ -427,7 +486,7 @@
   }
 
   function renderMyOrdersModal() {
-    const myOrders = state.orders.filter((o) => o.isCurrentStudent);
+    const myOrders = getMyOrders();
     const el = $("my-orders-list");
     if (myOrders.length === 0) {
       el.innerHTML = `<p class="muted">You haven't placed any orders yet.</p>`;
@@ -749,6 +808,79 @@
   }
 
   function bindEvents() {
+    // Auth events
+    $("tab-login").addEventListener("click", () => switchAuthTab("login"));
+    $("tab-register").addEventListener("click", () => switchAuthTab("register"));
+    $("login-role-student").addEventListener("click", () => setLoginRole("student"));
+    $("login-role-kitchen").addEventListener("click", () => setLoginRole("kitchen"));
+
+    $("btn-toggle-pw").addEventListener("click", () => {
+      const pw = $("login-password");
+      pw.type = pw.type === "password" ? "text" : "password";
+    });
+
+    $("btn-fill-student").addEventListener("click", () => {
+      setLoginRole("student");
+      $("login-id").value = "21CS045";
+      $("login-password").value = "student123";
+    });
+
+    $("btn-fill-kitchen").addEventListener("click", () => {
+      setLoginRole("kitchen");
+      $("login-id").value = "staff01";
+      $("login-password").value = "kitchen123";
+    });
+
+    $("login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const res = CampusData.authenticate(
+        $("login-id").value,
+        $("login-password").value,
+        loginRole
+      );
+      if (!res.ok) {
+        $("login-error").textContent = res.error;
+        $("login-error").classList.remove("hidden");
+        return;
+      }
+      $("login-error").classList.add("hidden");
+      $("login-password").value = "";
+      currentUser = res.user;
+      activeView = currentUser.role === "kitchen" ? "kitchen" : "student";
+      applyAuthUI();
+      showToast(`Welcome, ${currentUser.name}!`, "success");
+    });
+
+    $("register-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const res = CampusData.registerStudent({
+        name: $("reg-name").value,
+        rollNo: $("reg-roll").value,
+        dept: $("reg-dept").value,
+        email: $("reg-email").value,
+        password: $("reg-password").value,
+      });
+      if (!res.ok) {
+        $("register-error").textContent = res.error;
+        $("register-error").classList.remove("hidden");
+        return;
+      }
+      $("register-error").classList.add("hidden");
+      $("register-form").reset();
+      currentUser = res.user;
+      activeView = "student";
+      applyAuthUI();
+      showToast(`Account created! Welcome, ${currentUser.name}!`, "success");
+    });
+
+    $("btn-logout").addEventListener("click", () => {
+      CampusData.clearSession();
+      currentUser = null;
+      cart = {};
+      applyAuthUI();
+      showToast("Signed out successfully.", "info");
+    });
+
     // View switcher
     document.querySelectorAll(".role-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchView(btn.dataset.view));
@@ -909,14 +1041,6 @@
       if (e.key === "Enter") verifyToken();
     });
 
-    // Reset demo
-    $("btn-reset-demo").addEventListener("click", () => {
-      cart = {};
-      state = CampusData.resetState();
-      renderAll();
-      showToast("Demo data reset to initial state.", "info");
-    });
-
     // Cross-tab live sync
     CampusData.subscribeSync(() => {
       state = CampusData.loadState();
@@ -928,5 +1052,5 @@
   bindEvents();
   updateClock();
   setInterval(updateClock, 1000);
-  renderAll();
+  applyAuthUI();
 })();

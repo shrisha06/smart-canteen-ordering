@@ -59,4 +59,3 @@ Then open `http://localhost:8080` in two browser tabs to demo Student Ordering a
 2. **Kitchen Flow**: Switch to **Kitchen Staff**, point out the new order in `Incoming / Pending`, click **Accept & Cook →**, then **Mark Ready ✓**.
 3. **Token Board**: Switch to **Token Display** to show the token highlighted in green under **READY FOR PICKUP**.
 4. **Stock Control**: Back in **Kitchen Staff → Menu Stock Control**, toggle an item to **Sold Out** and verify it shows `SOLD OUT` in the **Student App**.
-5. Click **↻ Reset Demo** anytime in the top bar to restore initial demo data.

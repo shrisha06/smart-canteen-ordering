@@ -10,6 +10,112 @@
   <script defer src="js/app.js"></script>
 </head>
 <body>
+  <!-- ========================================================= -->
+  <!-- AUTHENTICATION / LOGIN SCREEN                             -->
+  <!-- ========================================================= -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo auth-logo" aria-hidden="true">🍽️</div>
+        <div>
+          <h1 class="brand-title">CampusBite</h1>
+          <p class="brand-subtitle">Smart College Canteen • Central Block</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="Authentication Mode">
+        <button type="button" class="auth-tab active" data-auth-tab="login" id="tab-login">Sign In</button>
+        <button type="button" class="auth-tab" data-auth-tab="register" id="tab-register">Register Student</button>
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="login-form" class="auth-form" novalidate>
+        <div class="auth-role-group">
+          <label class="field-label">Login As</label>
+          <div class="auth-role-pills">
+            <button type="button" class="auth-role-btn active" data-login-role="student" id="login-role-student">
+              🎓 Student
+            </button>
+            <button type="button" class="auth-role-btn" data-login-role="kitchen" id="login-role-kitchen">
+              👨‍🍳 Kitchen Staff
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-field">
+          <label for="login-id" id="login-id-label">Roll No or Campus Email</label>
+          <input type="text" id="login-id" placeholder="e.g. 21CS045 or aarav@campus.edu" autocomplete="username" required />
+        </div>
+
+        <div class="auth-field">
+          <label for="login-password">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password" required />
+            <button type="button" class="pw-toggle" id="btn-toggle-pw" aria-label="Show or hide password">👁️</button>
+          </div>
+        </div>
+
+        <div class="auth-error hidden" id="login-error" role="alert"></div>
+
+        <button type="submit" class="btn-primary btn-block" id="btn-login-submit">
+          Sign In →
+        </button>
+
+        <div class="cred-box">
+          <div class="cred-title">Available Login Credentials</div>
+          <div class="cred-row">
+            <div>
+              <strong>Student:</strong> <code>21CS045</code> / <code>student123</code>
+            </div>
+            <button type="button" class="btn-ghost btn-sm" id="btn-fill-student">Use</button>
+          </div>
+          <div class="cred-row">
+            <div>
+              <strong>Kitchen Staff:</strong> <code>staff01</code> / <code>kitchen123</code>
+            </div>
+            <button type="button" class="btn-ghost btn-sm" id="btn-fill-kitchen">Use</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Register Student Form -->
+      <form id="register-form" class="auth-form hidden" novalidate>
+        <div class="auth-field">
+          <label for="reg-name">Full Name</label>
+          <input type="text" id="reg-name" placeholder="e.g. Priya Nair" required />
+        </div>
+        <div class="auth-row-2">
+          <div class="auth-field">
+            <label for="reg-roll">Roll No</label>
+            <input type="text" id="reg-roll" placeholder="e.g. 23CS012" required />
+          </div>
+          <div class="auth-field">
+            <label for="reg-dept">Department / Year</label>
+            <input type="text" id="reg-dept" placeholder="e.g. CSE 2nd Yr" required />
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="reg-email">Campus Email</label>
+          <input type="email" id="reg-email" placeholder="e.g. priya@campus.edu" required />
+        </div>
+        <div class="auth-field">
+          <label for="reg-password">Create Password</label>
+          <input type="password" id="reg-password" placeholder="At least 4 characters" required />
+        </div>
+
+        <div class="auth-error hidden" id="register-error" role="alert"></div>
+
+        <button type="submit" class="btn-primary btn-block">
+          Create Student Account &amp; Sign In →
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- MAIN APPLICATION SHELL (SHOWN AFTER LOGIN)                -->
+  <!-- ========================================================= -->
+  <div id="app-shell" class="hidden">
   <!-- Top App Navigation & Role Switcher -->
   <header class="topbar">
     <div class="topbar-inner">
@@ -43,8 +149,11 @@
           <strong id="header-wallet-balance">₹500.00</strong>
           <button class="wallet-add-btn" id="btn-open-topup" aria-label="Top up wallet">+</button>
         </div>
-        <button class="btn-ghost btn-sm" id="btn-reset-demo" title="Reset demo orders, menu stock, and wallet">
-          ↻ Reset Demo
+        <div class="user-pill">
+          <span id="header-user-name">Aarav Sharma</span>
+        </div>
+        <button class="btn-ghost btn-sm" id="btn-logout" title="Sign out and switch account">
+          Logout
         </button>
       </div>
     </div>
@@ -65,7 +174,7 @@
           <div class="hero-left">
             <div class="student-chip">
               <span class="status-dot online"></span>
-              <span>Aarav Sharma • CSE 3rd Yr (21CS045)</span>
+              <span id="student-profile-label">Aarav Sharma • CSE 3rd Yr (21CS045)</span>
             </div>
             <h2>Skip the canteen queue. Order ahead &amp; pick up with QR.</h2>
             <div class="hero-metrics">
@@ -442,6 +551,7 @@
         <div id="verify-result-box"></div>
       </div>
     </div>
+  </div>
   </div>
 </body>
 </html>
