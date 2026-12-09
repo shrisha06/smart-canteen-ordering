@@ -1,0 +1,10 @@
+{
+  "name": "smart-canteen-ordering",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "CampusBite — Smart College Canteen Ordering System",
+  "scripts": {
+    "test": "node tests/smoke.test.js"
+  }
+}
