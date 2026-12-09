@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusBite — Smart College Canteen Ordering System</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script defer src="js/qr.js"></script>
+  <script defer src="js/data.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <!-- Top App Navigation & Role Switcher -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">🍽️</div>
+        <div>
+          <h1 class="brand-title">CampusBite</h1>
+          <p class="brand-subtitle">Smart College Canteen • Central Block</p>
+        </div>
+      </div>
+
+      <nav class="role-switcher" aria-label="Application View Switcher">
+        <button class="role-btn active" data-view="student" id="nav-student">
+          <span class="role-icon">🎓</span>
+          <span>Student App</span>
+        </button>
+        <button class="role-btn" data-view="kitchen" id="nav-kitchen">
+          <span class="role-icon">👨‍🍳</span>
+          <span>Kitchen Staff</span>
+          <span class="nav-badge hidden" id="kitchen-pending-badge">0</span>
+        </button>
+        <button class="role-btn" data-view="board" id="nav-board">
+          <span class="role-icon">📺</span>
+          <span>Token Display</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="wallet-pill" id="header-wallet-pill" title="Click to top up Campus Wallet">
+          <span class="wallet-label">Wallet</span>
+          <strong id="header-wallet-balance">₹500.00</strong>
+          <button class="wallet-add-btn" id="btn-open-topup" aria-label="Top up wallet">+</button>
+        </div>
+        <button class="btn-ghost btn-sm" id="btn-reset-demo" title="Reset demo orders, menu stock, and wallet">
+          ↻ Reset Demo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 1: STUDENT ORDERING APP                              -->
+  <!-- ========================================================= -->
+  <main id="view-student" class="view-section active">
+    <div class="container student-layout">
+      <!-- Left / Main Column: Banner, Filters, Menu, Active Orders -->
+      <div class="student-main">
+        <!-- Student Profile & Live Canteen Status Hero -->
+        <section class="hero-card">
+          <div class="hero-left">
+            <div class="student-chip">
+              <span class="status-dot online"></span>
+              <span>Aarav Sharma • CSE 3rd Yr (21CS045)</span>
+            </div>
+            <h2>Skip the canteen queue. Order ahead &amp; pick up with QR.</h2>
+            <div class="hero-metrics">
+              <div class="metric-pill">
+                <span>⏱️ Est. Wait:</span>
+                <strong id="hero-est-wait">~5 mins</strong>
+              </div>
+              <div class="metric-pill">
+                <span>🔥 Active Kitchen Queue:</span>
+                <strong id="hero-queue-count">2 orders</strong>
+              </div>
+              <div class="metric-pill highlight">
+                <span>⚡ Zero Queue Fee</span>
+              </div>
+            </div>
+          </div>
+          <div class="hero-right">
+            <button class="btn-secondary" id="btn-view-my-orders">
+              🧾 My Orders (<span id="my-orders-count">0</span>)
+            </button>
+          </div>
+        </section>
+
+        <!-- Active Order Live Banner (visible when student has an active order) -->
+        <section class="active-order-banner hidden" id="student-active-banner">
+          <!-- Populated dynamically -->
+        </section>
+
+        <!-- Search & Filters -->
+        <section class="filter-bar">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input
+              type="search"
+              id="menu-search"
+              placeholder="Search samosa, dosa, cold coffee, thali..."
+              aria-label="Search menu items"
+            />
+          </div>
+          <div class="filter-toggles">
+            <label class="veg-toggle">
+              <input type="checkbox" id="filter-veg-only" />
+              <span class="veg-indicator">●</span> Pure Veg Only
+            </label>
+          </div>
+        </section>
+
+        <!-- Category Tabs -->
+        <div class="category-pills" id="category-pills" role="tablist" aria-label="Menu Categories">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Menu Grid -->
+        <section class="menu-grid" id="menu-grid" aria-label="Canteen Menu">
+          <!-- Populated dynamically -->
+        </section>
+      </div>
+
+      <!-- Right Column: Sticky Cart & Checkout Panel -->
+      <aside class="cart-sidebar" aria-label="Your Order Cart">
+        <div class="cart-card">
+          <div class="cart-header">
+            <h3>🛒 Your Tray</h3>
+            <button class="btn-text-danger hidden" id="btn-clear-cart">Clear</button>
+          </div>
+
+          <div class="cart-items" id="cart-items">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div class="cart-note-box hidden" id="cart-note-box">
+            <label for="order-note">Cooking Instructions (optional)</label>
+            <input
+              type="text"
+              id="order-note"
+              maxlength="80"
+              placeholder="e.g., Less spicy, extra chutney, no ice..."
+            />
+          </div>
+
+          <div class="cart-summary hidden" id="cart-summary">
+            <div class="summary-row">
+              <span>Item Total</span>
+              <span id="cart-subtotal">₹0.00</span>
+            </div>
+            <div class="summary-row">
+              <span>Est. Prep Time</span>
+              <span id="cart-prep-time">0 min</span>
+            </div>
+            <div class="summary-row total">
+              <span>To Pay</span>
+              <strong id="cart-total">₹0.00</strong>
+            </div>
+            <button class="btn-primary btn-block" id="btn-proceed-checkout">
+              Proceed to Pay →
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Mobile Floating Cart Bar -->
+    <div class="mobile-cart-bar hidden" id="mobile-cart-bar">
+      <div>
+        <strong id="mobile-cart-count">0 items</strong>
+        <span id="mobile-cart-total">₹0</span>
+      </div>
+      <button class="btn-primary btn-sm" id="btn-mobile-checkout">Checkout →</button>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 2: KITCHEN / STAFF DASHBOARD                         -->
+  <!-- ========================================================= -->
+  <main id="view-kitchen" class="view-section">
+    <div class="container">
+      <!-- Kitchen Header & Actions -->
+      <div class="section-header">
+        <div>
+          <h2>👨‍🍳 Kitchen &amp; Counter Staff Dashboard</h2>
+          <p class="muted">Manage incoming student orders, verify QR tokens, and toggle menu stock in real time.</p>
+        </div>
+        <div class="kitchen-header-actions">
+          <button class="btn-secondary" id="btn-simulate-order">+ Simulate Student Order</button>
+          <button class="btn-primary" id="btn-open-qr-verify">📷 Scan / Verify Token</button>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Pending Queue</span>
+          <strong class="kpi-value amber" id="kpi-pending">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Preparing Now</span>
+          <strong class="kpi-value blue" id="kpi-preparing">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Ready for Pickup</span>
+          <strong class="kpi-value green" id="kpi-ready">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Completed Today</span>
+          <strong class="kpi-value" id="kpi-completed">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Today's Revenue</span>
+          <strong class="kpi-value" id="kpi-revenue">₹0</strong>
+        </div>
+      </section>
+
+      <!-- Kitchen Sub-Tabs -->
+      <div class="subtabs">
+        <button class="subtab active" data-ktab="queue" id="ktab-queue">Live Order Queue</button>
+        <button class="subtab" data-ktab="stock" id="ktab-stock">Menu Stock Control</button>
+        <button class="subtab" data-ktab="history" id="ktab-history">Completed Orders</button>
+      </div>
+
+      <!-- Tab 1: 3-Column Order Kanban -->
+      <section id="kitchen-panel-queue" class="kitchen-panel active">
+        <div class="kanban-grid">
+          <div class="kanban-col">
+            <div class="kanban-col-header pending">
+              <span>🟡 Incoming / Pending</span>
+              <span class="count-pill" id="col-count-pending">0</span>
+            </div>
+            <div class="kanban-list" id="col-list-pending"></div>
+          </div>
+
+          <div class="kanban-col">
+            <div class="kanban-col-header preparing">
+              <span>🔵 Preparing in Kitchen</span>
+              <span class="count-pill" id="col-count-preparing">0</span>
+            </div>
+            <div class="kanban-list" id="col-list-preparing"></div>
+          </div>
+
+          <div class="kanban-col">
+            <div class="kanban-col-header ready">
+              <span>🟢 Ready for Pickup</span>
+              <span class="count-pill" id="col-count-ready">0</span>
+            </div>
+            <div class="kanban-list" id="col-list-ready"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Menu Stock Control -->
+      <section id="kitchen-panel-stock" class="kitchen-panel">
+        <div class="stock-table-card">
+          <div class="stock-header">
+            <h3>Live Menu Availability</h3>
+            <p class="muted">Toggling an item to "Sold Out" immediately disables it on the Student App.</p>
+          </div>
+          <div class="stock-grid" id="kitchen-stock-grid"></div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Completed Orders History -->
+      <section id="kitchen-panel-history" class="kitchen-panel">
+        <div class="history-card" id="kitchen-history-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 3: LIVE TOKEN DISPLAY BOARD (TV KIOSK SCREEN)        -->
+  <!-- ========================================================= -->
+  <main id="view-board" class="view-section board-mode">
+    <div class="board-container">
+      <div class="board-header">
+        <div>
+          <h2>📺 CAMPUS CANTEEN LIVE TOKEN BOARD</h2>
+          <p>Check your token number below &amp; show your QR receipt at Counter #1 or #2</p>
+        </div>
+        <div class="board-clock" id="board-clock">--:-- --</div>
+      </div>
+
+      <div class="board-columns">
+        <div class="board-col preparing">
+          <div class="board-col-title">
+            <span class="pulse-dot amber"></span>
+            NOW PREPARING
+          </div>
+          <div class="board-tokens-grid" id="board-preparing-list"></div>
+        </div>
+
+        <div class="board-col ready">
+          <div class="board-col-title">
+            <span class="pulse-dot green"></span>
+            READY FOR PICKUP — COLLECT NOW
+          </div>
+          <div class="board-tokens-grid" id="board-ready-list"></div>
+        </div>
+      </div>
+
+      <div class="board-ticker">
+        <span class="ticker-badge">LIVE STATUS</span>
+        <span id="board-ticker-text">Kitchen open • Average prep time: 5 mins • Pre-order for lunch break to skip the queue!</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODALS                                                    -->
+  <!-- ========================================================= -->
+
+  <!-- Modal 1: Checkout (Wallet / UPI / Pickup Slot) -->
+  <div class="modal-overlay hidden" id="modal-checkout" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="checkout-title">💳 Complete Your Order</h3>
+        <button class="modal-close" data-close="modal-checkout" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="checkout-section">
+          <label class="field-label">Select Pickup Time</label>
+          <div class="slot-grid" id="pickup-slot-grid">
+            <button type="button" class="slot-btn active" data-slot="ASAP (Now)">⚡ ASAP (Now)</button>
+            <button type="button" class="slot-btn" data-slot="10:30 AM Break">☕ 10:30 AM Break</button>
+            <button type="button" class="slot-btn" data-slot="01:00 PM Lunch">🍱 01:00 PM Lunch</button>
+            <button type="button" class="slot-btn" data-slot="03:45 PM Snacks">🥪 03:45 PM Snacks</button>
+          </div>
+        </div>
+
+        <div class="checkout-section">
+          <label class="field-label">Select Payment Method</label>
+          <div class="payment-options">
+            <label class="pay-option selected">
+              <input type="radio" name="payment-method" value="WALLET" checked />
+              <div class="pay-info">
+                <strong>🎓 Campus Wallet</strong>
+                <span id="checkout-wallet-note">Available: ₹500.00</span>
+              </div>
+              <span class="pay-badge">Instant</span>
+            </label>
+
+            <label class="pay-option">
+              <input type="radio" name="payment-method" value="UPI" />
+              <div class="pay-info">
+                <strong>📱 UPI Instant Pay</strong>
+                <span>GPay / PhonePe / Paytm (Simulated)</span>
+              </div>
+              <span class="pay-badge">0% Fee</span>
+            </label>
+
+            <label class="pay-option">
+              <input type="radio" name="payment-method" value="COUNTER" />
+              <div class="pay-info">
+                <strong>💵 Pay at Counter</strong>
+                <span>Cash / QR scan at pickup desk</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="upi-box hidden" id="upi-id-box">
+            <label for="upi-id-input">Enter UPI ID (Demo)</label>
+            <input type="text" id="upi-id-input" value="aarav.cse@okaxis" />
+          </div>
+        </div>
+
+        <div class="checkout-total-bar">
+          <div>
+            <span class="muted">Total Payable</span>
+            <strong id="checkout-amount">₹0.00</strong>
+          </div>
+          <button class="btn-primary" id="btn-confirm-pay">Pay &amp; Generate Token</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Digital Token & QR Receipt -->
+  <div class="modal-overlay hidden" id="modal-receipt" role="dialog" aria-modal="true" aria-labelledby="receipt-title">
+    <div class="modal-card receipt-modal">
+      <div class="modal-header">
+        <h3 id="receipt-title">🎫 Digital Pickup Token</h3>
+        <button class="modal-close" data-close="modal-receipt" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body" id="receipt-body">
+        <!-- Populated dynamically with QR SVG & live tracker -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Student My Orders List -->
+  <div class="modal-overlay hidden" id="modal-my-orders" role="dialog" aria-modal="true" aria-labelledby="my-orders-title">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="my-orders-title">🧾 My Canteen Orders</h3>
+        <button class="modal-close" data-close="modal-my-orders" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body" id="my-orders-list">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Wallet Top-Up -->
+  <div class="modal-overlay hidden" id="modal-topup" role="dialog" aria-modal="true" aria-labelledby="topup-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="topup-title">💳 Top Up Campus Wallet</h3>
+        <button class="modal-close" data-close="modal-topup" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted">Current Balance: <strong id="topup-current-balance">₹500.00</strong></p>
+        <div class="topup-presets">
+          <button class="btn-secondary topup-amt" data-amt="100">+ ₹100</button>
+          <button class="btn-secondary topup-amt" data-amt="250">+ ₹250</button>
+          <button class="btn-secondary topup-amt" data-amt="500">+ ₹500</button>
+          <button class="btn-secondary topup-amt" data-amt="1000">+ ₹1000</button>
+        </div>
+        <p class="small-note">Simulated campus ID recharge for demo purposes.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Kitchen QR / Token Verifier -->
+  <div class="modal-overlay hidden" id="modal-qr-verify" role="dialog" aria-modal="true" aria-labelledby="qr-verify-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="qr-verify-title">📷 Verify Student Pickup Token</h3>
+        <button class="modal-close" data-close="modal-qr-verify" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted">Enter token number (e.g., <code>A101</code>) or paste scanned QR payload:</p>
+        <div class="verify-input-row">
+          <input type="text" id="verify-token-input" placeholder="e.g. A101" />
+          <button class="btn-primary" id="btn-run-verify">Check</button>
+        </div>
+        <div class="quick-ready-tokens" id="quick-ready-tokens"></div>
+        <div id="verify-result-box"></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
